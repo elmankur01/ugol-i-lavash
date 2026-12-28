@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#15100d">
+  <title>Уголь и лаваш — шаурма в Дербенте (учебный проект)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="hero">
+    <!-- Фото первого экрана: файл img/hero.jpeg. Пока его нет, виден рисунок. -->
+    <img class="hero-photo" src="img/hero.jpeg" alt="" onload="this.parentElement.classList.add('has-photo')">
+    <div class="wrap hero-in">
+      <p class="brand">Уголь и лаваш<span>Дербент</span></p>
+      <h1>Шаурма<br><em>с огня</em></h1>
+      <p class="lead">Соберите заказ здесь за пару минут.</p>
+      <a class="btn btn-main" href="#menu">Собрать заказ</a>
+      <p class="hours">Ежедневно 10:00–23:00</p>
+
+      <svg class="spit" viewBox="0 0 200 300" aria-hidden="true">
+        <rect x="97" y="8" width="6" height="284" rx="3" fill="#6d625a"/>
+        <path d="M46 58 Q100 34 154 58 L126 236 Q100 248 74 236 Z" fill="#a9491c"/>
+        <g fill="none" stroke-width="9" stroke-linecap="round">
+          <path d="M55 82 Q100 98 145 82" stroke="#d9772b"/>
+          <path d="M60 116 Q100 132 140 116" stroke="#7c2f12"/>
+          <path d="M65 150 Q100 166 135 150" stroke="#d9772b"/>
+          <path d="M70 184 Q100 198 130 184" stroke="#7c2f12"/>
+          <path d="M74 214 Q100 226 126 214" stroke="#d9772b"/>
+        </g>
+        <ellipse cx="100" cy="262" rx="66" ry="9" fill="#3a302a"/>
+        <path class="flame" d="M22 270 C0 232 28 224 24 192 C52 214 56 244 44 270 Z" fill="#ffc52e"/>
+        <path class="flame flame-2" d="M178 270 C200 236 170 220 180 180 C146 210 142 246 156 270 Z" fill="#ff6a1f"/>
+      </svg>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="menu" class="menu" aria-labelledby="menu-title">
+      <h2 id="menu-title">Меню</h2>
+      <nav class="tabs" id="tabs" aria-label="Разделы меню"></nav>
+      <div class="layout">
+        <div id="menu-list">
+          <noscript><p>Чтобы увидеть меню, включите JavaScript.</p></noscript>
+        </div>
+
+        <aside class="order" id="order" aria-labelledby="order-title">
+          <div class="order-head">
+            <h3 id="order-title" tabindex="-1">Корзина</h3>
+            <button type="button" class="link order-close" id="close">Закрыть</button>
+          </div>
+          <p class="empty" id="empty">Корзина пуста. Добавьте что-нибудь из меню.</p>
+          <ul id="order-list"></ul>
+          <p class="total">Итого <strong id="total">0 ₽</strong></p>
+          <button type="button" class="btn btn-main" id="checkout" aria-controls="form" aria-expanded="false" hidden>Оформить заказ</button>
+          <button type="button" class="link" id="clear" hidden>Очистить</button>
+
+          <form class="checkout" id="form" novalidate hidden>
+            <h4>Оформление заказа</h4>
+
+            <label class="field" for="name">Имя</label>
+            <input type="text" id="name" autocomplete="name" maxlength="60" required aria-describedby="name-error">
+            <p class="error" id="name-error" hidden>Напишите имя.</p>
+
+            <fieldset class="way">
+              <legend class="field">Способ получения</legend>
+              <label class="chip"><input type="radio" name="way" value="pickup" autocomplete="off" checked><span>Самовывоз</span></label>
+              <label class="chip"><input type="radio" name="way" value="delivery" autocomplete="off"><span>Доставка</span></label>
+            </fieldset>
+
+            <div id="address-box" hidden>
+              <label class="field" for="address">Адрес доставки</label>
+              <input type="text" id="address" autocomplete="street-address" maxlength="200" aria-describedby="address-error">
+              <p class="error" id="address-error" hidden>Напишите адрес доставки.</p>
+            </div>
+
+            <label class="field" for="comment">Комментарий <span>(необязательно)</span></label>
+            <textarea id="comment" rows="3" maxlength="300"></textarea>
+
+            <button type="submit" class="btn btn-main" aria-label="Отправить (демо: в Telegram ничего не уходит)">
+              Отправить
+              <svg class="tg" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+                <circle cx="12" cy="12" r="12" fill="#229ed9"/>
+                <path fill="#fff" d="M5.2 11.7l11.6-4.5c.6-.2 1.1.1.9 1l-2 9.3c-.1.7-.5.8-1.1.5l-3-2.2-1.5 1.4c-.2.2-.3.3-.6.3l.2-3.1 5.6-5c.2-.2-.1-.3-.4-.2l-6.9 4.3-3-.9c-.6-.2-.7-.6.2-.9z"/>
+              </svg>
+            </button>
+          </form>
+
+          <p class="status" id="status" role="status"></p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="contacts" aria-labelledby="contacts-title">
+      <h2 id="contacts-title">Контакты</h2>
+      <dl>
+        <div><dt>Город</dt><dd>Дербент</dd></div>
+        <div><dt>Адрес</dt><dd>ул. Учебная, 1</dd></div>
+        <div><dt>Часы работы</dt><dd>Ежедневно 10:00–23:00</dd></div>
+      </dl>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    Это учебный проект. Заведение, адрес, часы, меню и цены выдуманы, заказы не принимаются. Все фото созданы нейросетью.
+  </footer>
+
+  <button type="button" class="bar" id="bar" aria-controls="order" aria-expanded="false">
+    <span class="bar-info"><span id="bar-count"></span><strong id="bar-total"></strong></span>
+    <span class="bar-go">Корзина</span>
+  </button>
+
+  <div class="backdrop" id="backdrop" hidden></div>
+  <p class="sr-only" id="announce" role="status"></p>
+
+  <script src="menu.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

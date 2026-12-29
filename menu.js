@@ -28,11 +28,11 @@ window.MENU = [
     title: 'Шаурма',
     addons: true,
     items: [
-      { id: 'classic', photo: 'img/classic.jpeg', name: 'Классическая с курицей', desc: 'Курица с гриля, капуста, огурец, помидор, белый соус', price: 220 },
+      { id: 'classic', photo: 'img/classic.jpeg', name: 'Классическая с курицей', desc: 'Курица с гриля, капуста, огурец, помидор, белый соус', price: 220, without: ['noonion'] },
       { id: 'spicy', photo: 'img/spicy.jpeg', name: 'Острая', desc: 'Курица, халапеньо, маринованный лук, красный соус', price: 240 },
       { id: 'beef', photo: 'img/beef.jpeg', name: 'С говядиной', desc: 'Говядина, помидор, лук с зеленью, чесночный соус', price: 290 },
-      { id: 'cheese', photo: 'img/cheese.jpeg', name: 'Сырная', desc: 'Курица, сыр, огурец, сырный соус', price: 260 },
-      { id: 'veg', photo: 'img/veg.jpeg', name: 'Овощная с фалафелем', desc: 'Фалафель, свежие овощи, соус тахини', price: 200, without: ['meat'] }
+      { id: 'cheese', photo: 'img/cheese.jpeg', name: 'Сырная', desc: 'Курица, сыр, огурец, сырный соус', price: 260, without: ['noonion'] },
+      { id: 'veg', photo: 'img/veg.jpeg', name: 'Овощная с фалафелем', desc: 'Фалафель, свежие овощи, соус тахини', price: 200, without: ['meat', 'noonion'] }
     ]
   },
   {

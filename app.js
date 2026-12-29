@@ -187,7 +187,7 @@
     });
     var text = c.sets
       ? 'Комбо собрано' + (c.sets > 1 ? ' ×' + c.sets : '') + '! Скидка ' + money(c.discount)
-      : 'Добавьте ' + c.missing.join(c.missing.length === 2 ? ' и ' : ', ');
+      : 'Добавьте ' + c.missing.join(', ').replace(/, ([^,]*)$/, ' и $1');
     if ($('combo-text').textContent !== text) $('combo-text').textContent = text;
     $('combo').classList.toggle('ready', c.sets > 0);
 
@@ -274,23 +274,35 @@
       var data = JSON.parse(localStorage.getItem(KEY));
       if (!Array.isArray(data)) return [];
       var seen = {};
-      var lines = data.map(function (l) {
+      var lines = [];
+      data.forEach(function (l) {
         var has = Object.prototype.hasOwnProperty;
         if (typeof l.id !== 'string' || !has.call(items, l.id) || !Array.isArray(l.addons)) throw new Error('bad line');
         if (!Number.isInteger(l.qty) || l.qty < 1 || l.qty > MAX) throw new Error('bad qty');
         // порядок добавок берём из меню; лишние и повторы — признак порчи
+        // «Без лука» убрали у блюд без лука — из старых корзин просто выкидываем её
+        var saved = l.addons.filter(function (a) {
+          return a !== 'noonion' || (items[l.id].without || []).indexOf(a) === -1;
+        });
         var extra = allowed(items[l.id]).map(function (a) { return a.id; })
-          .filter(function (a) { return l.addons.indexOf(a) !== -1; });
-        if (extra.length !== l.addons.length) throw new Error('bad addons');
+          .filter(function (a) { return saved.indexOf(a) !== -1; });
+        if (extra.length !== saved.length) throw new Error('bad addons');
         if (items[l.id].choices) {
           if (extra.length > 1) throw new Error('bad choice');
           // корзина, сохранённая до появления выбора, получает первый вариант
           if (!extra.length) extra = [items[l.id].choices[0].id];
         }
         var key = keyOf(l.id, extra);
-        if (seen[key]) throw new Error('duplicate');
-        seen[key] = true;
-        return { id: l.id, addons: extra, qty: l.qty };
+        var stripped = saved.length !== l.addons.length;
+        var same = seen[key];
+        if (same && !stripped && !same.stripped) throw new Error('duplicate');
+        if (same) {
+          same.line.qty = Math.min(MAX, same.line.qty + l.qty);
+          return;
+        }
+        var line = { id: l.id, addons: extra, qty: l.qty };
+        seen[key] = { line: line, stripped: stripped };
+        lines.push(line);
       });
       return lines;
     } catch (e) {

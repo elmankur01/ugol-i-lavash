@@ -113,6 +113,93 @@
     }, { count: 0, sum: 0 });
   }
 
+  // Комбо: сколько наборов собрано, какая скидка и чего не хватает
+  var COMBO = window.COMBO;
+  var groupOf = {};
+  window.MENU.forEach(function (group) {
+    group.items.forEach(function (item) {
+      if (item.combo !== false) groupOf[item.id] = group.id;
+    });
+  });
+
+  function combo() {
+    var units = COMBO.parts.map(function (part) {
+      var prices = [];
+      cart.forEach(function (l) {
+        if (groupOf[l.id] !== part.group) return;
+        for (var n = 0; n < l.qty; n++) prices.push(unitPrice(l.id, l.addons));
+      });
+      return prices.sort(function (a, b) { return b - a; });
+    });
+    var sets = Math.min.apply(null, units.map(function (u) { return u.length; }));
+    // в наборы идут самые дорогие блюда — так выгоднее покупателю
+    var base = units.reduce(function (sum, u) {
+      return sum + u.slice(0, sets).reduce(function (s, p) { return s + p; }, 0);
+    }, 0);
+    return {
+      sets: sets,
+      discount: Math.round(base * COMBO.percent / 100),
+      has: units.map(function (u) { return u.length > 0; }),
+      missing: COMBO.parts.filter(function (p, i) { return !units[i].length; }).map(function (p) { return p.need; })
+    };
+  }
+
+  $('combo-title').textContent = 'Соберите комбо — скидка ' + COMBO.percent + '%';
+  COMBO.parts.forEach(function (part, i) {
+    var step = el('a', 'combo-step');
+    step.href = '#' + part.group;
+    var mark = el('b', '', i + 1);
+    mark.setAttribute('aria-hidden', 'true');
+    step.append(mark, el('span', '', part.name));
+    $('combo-steps').appendChild(step);
+  });
+
+  // праздничный салют, когда комбо собралось
+  function burst() {
+    if (calm.matches || !document.body.animate) return;
+    var bar = getComputedStyle($('bar')).display !== 'none' ? $('bar') : $('order-title');
+    var box = bar.getBoundingClientRect();
+    for (var n = 0; n < 28; n++) {
+      var bit = el('i', 'confetti');
+      bit.style.left = box.left + box.width / 2 + 'px';
+      bit.style.top = box.top + 'px';
+      bit.style.background = ['var(--yellow)', 'var(--ember)', 'var(--cream)'][n % 3];
+      document.body.appendChild(bit);
+      var x = Math.random() * 280 - 140;
+      var y = -60 - Math.random() * 180;
+      bit.animate([
+        { transform: 'translate(0, 0) rotate(0deg)', opacity: 1 },
+        { transform: 'translate(' + x + 'px, ' + y + 'px) rotate(220deg)', opacity: 1, offset: 0.6 },
+        { transform: 'translate(' + x * 1.3 + 'px, ' + (y + 120) + 'px) rotate(420deg)', opacity: 0 }
+      ], { duration: 900 + Math.random() * 400, easing: 'cubic-bezier(.2, .6, .4, 1)', fill: 'forwards' });
+      setTimeout(function (node) { node.remove(); }, 1400, bit);
+    }
+  }
+
+  var lastSets = null; // null — страница только открылась, салют не нужен
+
+  function renderCombo(c) {
+    Array.from($('combo-steps').children).forEach(function (step, i) {
+      var done = c.has[i];
+      step.classList.toggle('done', done);
+      step.querySelector('b').textContent = done ? '✓' : i + 1;
+      step.setAttribute('aria-label', COMBO.parts[i].name + (done ? ', выбрано' : ', не выбрано'));
+    });
+    var text = c.sets
+      ? 'Комбо собрано' + (c.sets > 1 ? ' ×' + c.sets : '') + '! Скидка ' + money(c.discount)
+      : 'Добавьте ' + c.missing.join(c.missing.length === 2 ? ' и ' : ', ');
+    if ($('combo-text').textContent !== text) $('combo-text').textContent = text;
+    $('combo').classList.toggle('ready', c.sets > 0);
+
+    $('discount').hidden = !c.discount;
+    $('discount-sum').textContent = '−' + money(c.discount);
+    $('combo-hint').hidden = c.sets > 0 || !cart.length;
+    $('combo-hint').textContent = text + ' — скидка ' + COMBO.percent + '% за комбо';
+
+    if (lastSets !== null && c.sets > lastSets) burst();
+    lastSets = c.sets;
+  }
+
   // Меню строится из menu.js
   window.MENU.forEach(function (group) {
     var tab = el('a', '', group.title);
@@ -225,6 +312,8 @@
 
   function render() {
     var t = totals();
+    var c = combo();
+    var pay = t.sum - c.discount;
     var list = $('order-list');
     list.textContent = '';
 
@@ -258,13 +347,14 @@
       step.querySelector('.plus').disabled = n >= MAX;
     });
 
-    rollMoney($('total'), t.sum);
+    renderCombo(c);
+    rollMoney($('total'), pay);
     $('empty').hidden = t.count > 0;
     $('checkout').hidden = t.count === 0 || !$('form').hidden;
     if (t.count === 0) showForm(false);
     $('clear').hidden = t.count === 0;
     $('bar-count').textContent = t.count ? 'Позиций: ' + t.count : 'Корзина пуста';
-    if (t.count) rollMoney($('bar-total'), t.sum);
+    if (t.count) rollMoney($('bar-total'), pay);
     else { rollMoney($('bar-total'), 0); clearTimeout($('bar-total').settle); cancelAnimationFrame($('bar-total').frame); $('bar-total').textContent = ''; }
     $('status').textContent = '';
 
@@ -277,7 +367,7 @@
     $('bar').setAttribute('aria-expanded', String(open));
     $('backdrop').hidden = !open;
     document.body.classList.toggle('sheet-open', open);
-    document.querySelectorAll('.hero, .contacts, footer, #menu-title, #tabs, #menu-list, #bar')
+    document.querySelectorAll('.hero, .contacts, footer, #menu-title, #combo, #tabs, #menu-list, #bar')
       .forEach(function (node) { node.inert = open; });
     if (open) {
       $('order').setAttribute('role', 'dialog');

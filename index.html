@@ -38,6 +38,11 @@
   <main class="wrap">
     <section id="menu" class="menu" aria-labelledby="menu-title">
       <h2 id="menu-title">Меню</h2>
+      <div class="combo" id="combo">
+        <h3 id="combo-title"></h3>
+        <div class="combo-steps" id="combo-steps"></div>
+        <p id="combo-text" role="status"></p>
+      </div>
       <nav class="tabs" id="tabs" aria-label="Разделы меню"></nav>
       <div class="layout">
         <div id="menu-list">
@@ -51,6 +56,8 @@
           </div>
           <p class="empty" id="empty">Корзина пуста. Добавьте что-нибудь из меню.</p>
           <ul id="order-list"></ul>
+          <p class="discount" id="discount" hidden>Скидка за комбо <strong id="discount-sum"></strong></p>
+          <p class="combo-hint" id="combo-hint" hidden></p>
           <p class="total">Итого <strong id="total">0 ₽</strong></p>
           <button type="button" class="btn btn-main" id="checkout" aria-controls="form" aria-expanded="false" hidden>Оформить заказ</button>
           <button type="button" class="link" id="clear" hidden>Очистить</button>

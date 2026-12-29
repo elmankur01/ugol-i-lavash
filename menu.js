@@ -11,6 +11,17 @@ window.ADDONS = [
   { id: 'noonion', name: 'Без лука', price: 0 }
 ];
 
+// Комбо: по одному блюду из каждого раздела — скидка на эти три блюда.
+// percent — размер скидки; позиция с combo: false в комбо не считается.
+window.COMBO = {
+  percent: 10,
+  parts: [
+    { group: 'shawarma', name: 'Шаурма', need: 'шаурму' },
+    { group: 'snacks', name: 'Закуска', need: 'закуску' },
+    { group: 'drinks', name: 'Напиток', need: 'напиток' }
+  ]
+};
+
 window.MENU = [
   {
     id: 'shawarma',
@@ -31,7 +42,7 @@ window.MENU = [
       { id: 'fries', photo: 'img/fries.jpeg', name: 'Картофель фри', desc: 'Порция 120 г', price: 120 },
       { id: 'nuggets', photo: 'img/nuggets.jpeg', name: 'Наггетсы', desc: '6 штук', price: 150 },
       { id: 'falafel', photo: 'img/falafel.jpeg', name: 'Фалафель', desc: '5 шариков и соус тахини', price: 140 },
-      { id: 'sauce', photo: 'img/sauce.jpeg', name: 'Соус', desc: 'Белый, красный или чесночный', price: 40,
+      { id: 'sauce', photo: 'img/sauce.jpeg', name: 'Соус', desc: 'Белый, красный или чесночный', price: 40, combo: false,
         choices: [{ id: 'white', name: 'Белый' }, { id: 'red', name: 'Красный' }, { id: 'garlic', name: 'Чесночный' }] }
     ]
   },

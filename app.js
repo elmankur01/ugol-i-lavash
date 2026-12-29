@@ -39,6 +39,61 @@
     return window.ADDONS.filter(function (a) { return without.indexOf(a.id) === -1; });
   }
 
+  // анимации выключаются, если в системе просят меньше движения
+  var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  // сумма не прыгает, а «докручивается» до нового значения
+  function rollMoney(node, value) {
+    var from = Number(node.dataset.value || 0);
+    node.dataset.value = value;
+    cancelAnimationFrame(node.frame);
+    clearTimeout(node.settle);
+    if (calm.matches || document.hidden || from === value) {
+      node.textContent = money(value);
+      return;
+    }
+    var start = performance.now();
+    (function tick(now) {
+      var p = Math.min(1, Math.max(0, (now - start) / 450));
+      node.textContent = money(Math.round(from + (value - from) * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) node.frame = requestAnimationFrame(tick);
+    })(start);
+    // на случай, если кадры не рисуются
+    node.settle = setTimeout(function () {
+      cancelAnimationFrame(node.frame);
+      node.textContent = money(value);
+    }, 600);
+  }
+
+  // фото блюда «летит» в корзину
+  function flyToCart(row) {
+    var photo = row.querySelector('.photo');
+    // на телефоне — нижняя полоса, на компьютере — корзина справа
+    var target = getComputedStyle($('bar')).display !== 'none' ? $('bar') : $('order-title');
+    if (calm.matches || !photo || !photo.animate) return;
+    var a = photo.getBoundingClientRect();
+    var b = target.getBoundingClientRect();
+    var ghost = photo.cloneNode();
+    ghost.className = 'ghost';
+    ghost.alt = '';
+    ghost.style.left = a.left + a.width / 2 - 36 + 'px';
+    ghost.style.top = Math.max(60, Math.min(window.innerHeight - 140, a.top + a.height / 2 - 36)) + 'px';
+    document.body.appendChild(ghost);
+    var dx = b.left + b.width / 2 - 36 - parseFloat(ghost.style.left);
+    var dy = b.top + b.height / 2 - 36 - parseFloat(ghost.style.top);
+    var flight = ghost.animate([
+      { transform: 'translate(0, 0) scale(1.4)', opacity: 1 },
+      { transform: 'translate(' + dx * 0.5 + 'px, ' + (dy * 0.5 - 90) + 'px) scale(1) rotate(8deg)', opacity: 1, offset: 0.55 },
+      { transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(.25) rotate(24deg)', opacity: .2 }
+    ], { duration: 650, easing: 'cubic-bezier(.4, 0, .2, 1)' });
+    flight.onfinish = function () {
+      ghost.remove();
+      target.animate([{ scale: '1' }, { scale: '1.05' }, { scale: '1' }], { duration: 260 });
+    };
+    // на случай, если анимация не доиграла
+    setTimeout(function () { ghost.remove(); }, 900);
+  }
+
   // одно и то же блюдо с разными добавками — разные строки
   function keyOf(id, extra) { return id + '|' + extra.join(','); }
   function findLine(key) {
@@ -203,13 +258,14 @@
       step.querySelector('.plus').disabled = n >= MAX;
     });
 
-    $('total').textContent = money(t.sum);
+    rollMoney($('total'), t.sum);
     $('empty').hidden = t.count > 0;
     $('checkout').hidden = t.count === 0 || !$('form').hidden;
     if (t.count === 0) showForm(false);
     $('clear').hidden = t.count === 0;
     $('bar-count').textContent = t.count ? 'Позиций: ' + t.count : 'Корзина пуста';
-    $('bar-total').textContent = t.count ? money(t.sum) : '';
+    if (t.count) rollMoney($('bar-total'), t.sum);
+    else { rollMoney($('bar-total'), 0); clearTimeout($('bar-total').settle); cancelAnimationFrame($('bar-total').frame); $('bar-total').textContent = ''; }
     $('status').textContent = '';
 
     try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) {}
@@ -290,6 +346,7 @@
     if (target.classList.contains('add')) {
       var extra = checked(row);
       var added = add(id, extra);
+      if (added) flyToCart(row);
       var name = items[id].name + (extra.length ? ', ' + extraNames(extra) : '');
       if (added) row.querySelectorAll('.extras input[type="checkbox"]').forEach(function (box) { box.checked = false; });
       setAdd(target, id, added ? 'Добавлено ✓' : 'Максимум ' + MAX);
@@ -299,7 +356,7 @@
         setAdd(target, id, 'В корзину · ' + money(unitPrice(id, checked(row))));
       }, 1200);
     } else if (target.dataset.action === 'plus') {
-      add(id, []);
+      if (add(id, [])) flyToCart(row);
     } else {
       var line = findLine(keyOf(id, []));
       if (line && --line.qty < 1) remove(line);
@@ -394,6 +451,36 @@
     });
   }
   window.addEventListener('scroll', markTab, { passive: true });
+
+  // искры от огня на первом экране
+  if (!calm.matches) {
+    var sparks = el('div', 'sparks');
+    sparks.setAttribute('aria-hidden', 'true');
+    for (var i = 0; i < 22; i++) {
+      var spark = el('i');
+      spark.style.left = 40 + Math.random() * 58 + '%';
+      spark.style.animationDuration = 3 + Math.random() * 4 + 's';
+      spark.style.animationDelay = -Math.random() * 7 + 's';
+      spark.style.setProperty('--drift', Math.random() * 90 - 45 + 'px');
+      sparks.appendChild(spark);
+    }
+    document.querySelector('.hero').appendChild(sparks);
+  }
+
+  // карточки плавно появляются при прокрутке
+  if (!calm.matches && 'IntersectionObserver' in window) {
+    var seen = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('seen');
+        seen.unobserve(entry.target);
+      });
+    }, { rootMargin: '0px 0px -40px' });
+    document.querySelectorAll('.item').forEach(function (row) {
+      row.classList.add('reveal');
+      seen.observe(row);
+    });
+  }
 
   cart = load();
   render();

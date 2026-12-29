@@ -215,6 +215,26 @@ footer { padding-block: 32px; font-size: 14px; color: var(--muted); }
   .add, .has-photo .add { grid-column: 1 / -1; grid-row: 5; }
 }
 
+/* живые детали: искры, полёт в корзину, появление карточек */
+.sparks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.sparks i {
+  position: absolute; bottom: -8px; width: 4px; height: 4px; border-radius: 50%;
+  background: var(--yellow); box-shadow: 0 0 8px 2px var(--ember); opacity: 0;
+  animation: spark linear infinite;
+}
+@keyframes spark {
+  10% { opacity: .9; }
+  100% { transform: translate(var(--drift), -60svh) scale(.3); opacity: 0; }
+}
+.ghost {
+  position: fixed; z-index: 10; width: 72px; height: 72px; object-fit: cover; border-radius: 50%;
+  border: 3px solid var(--yellow); pointer-events: none;
+}
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity .5s ease-out, transform .5s ease-out; }
+.reveal.seen { opacity: 1; transform: none; }
+.photo { transition: scale .3s ease-out; }
+@media (hover: hover) { .item:hover .photo { scale: 1.03; } }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }

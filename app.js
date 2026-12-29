@@ -42,6 +42,70 @@
   // анимации выключаются, если в системе просят меньше движения
   var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+  // Звуки синтезируются в браузере, файлов нет. Выбор «без звука» запоминается.
+  var SOUND_KEY = 'ugol-i-lavash:sound';
+  var audio = null;
+  var muted = false;
+  try { muted = localStorage.getItem(SOUND_KEY) === 'off'; } catch (e) {}
+
+  // ноты: [частота, задержка, длительность]
+  var SOUNDS = {
+    tap: [[520, 0, 0.05]],
+    add: [[520, 0, 0.07], [780, 0.06, 0.1]],
+    remove: [[420, 0, 0.07], [280, 0.06, 0.1]],
+    combo: [[523, 0.15, 0.12], [659, 0.27, 0.12], [784, 0.39, 0.12], [1047, 0.51, 0.3]],
+    done: [[660, 0, 0.1], [990, 0.1, 0.25]],
+    error: [[200, 0, 0.12], [160, 0.14, 0.18]]
+  };
+
+  function play(name) {
+    var Context = window.AudioContext || window.webkitAudioContext;
+    if (muted || !Context) return;
+    try {
+      audio = audio || new Context();
+      if (audio.state === 'suspended') audio.resume();
+      SOUNDS[name].forEach(function (note) {
+        var start = audio.currentTime + note[1];
+        var osc = audio.createOscillator();
+        var gain = audio.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = note[0];
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.12, start + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + note[2]);
+        osc.connect(gain);
+        gain.connect(audio.destination);
+        osc.start(start);
+        osc.stop(start + note[2] + 0.02);
+      });
+    } catch (e) {} // без звука сайт работает так же
+  }
+
+  function showSound() {
+    $('sound').textContent = muted ? '🔇' : '🔊';
+    $('sound').setAttribute('aria-pressed', String(!muted));
+  }
+  showSound();
+  $('sound').addEventListener('click', function () {
+    muted = !muted;
+    try { localStorage.setItem(SOUND_KEY, muted ? 'off' : 'on'); } catch (e) {}
+    showSound();
+    play('add');
+  });
+
+  // какой звук у нажатой кнопки; захват — чтобы успеть до перерисовки корзины
+  document.addEventListener('click', function (event) {
+    var target = event.target.closest('button, a.btn, .tabs a, .combo-step');
+    if (!target || target.id === 'sound' || target.type === 'submit') return;
+    var action = target.dataset.action;
+    if (target.classList.contains('add') || action === 'plus') play('add');
+    else if (action === 'minus' || action === 'remove' || target.id === 'clear') play('remove');
+    else play('tap');
+  }, true);
+  document.addEventListener('change', function (event) {
+    if (event.target.type === 'checkbox' || event.target.type === 'radio') play('tap');
+  }, true);
+
   // сумма не прыгает, а «докручивается» до нового значения
   function rollMoney(node, value) {
     var from = Number(node.dataset.value || 0);
@@ -196,7 +260,10 @@
     $('combo-hint').hidden = c.sets > 0 || !cart.length;
     $('combo-hint').textContent = text + ' — скидка ' + COMBO.percent + '% за комбо';
 
-    if (lastSets !== null && c.sets > lastSets) burst();
+    if (lastSets !== null && c.sets > lastSets) {
+      burst();
+      if (audio) play('combo');
+    }
     lastSets = c.sets;
   }
 
@@ -523,10 +590,12 @@
     if (!cart.length) return;
     var bad = ['name'].concat(isDelivery() ? ['address'] : []).filter(function (id) { return !check(id); });
     if (bad.length) {
+      play('error');
       $(bad[0]).focus();
       return;
     }
     // учебный проект: заказ никуда не отправляется
+    play('done');
     $('status').textContent = 'Это учебный проект: заказ никуда не отправлен.';
     $('status').scrollIntoView({ block: 'nearest' });
   });
